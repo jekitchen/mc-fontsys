@@ -8,7 +8,7 @@
 // Play:    ./gradlew :neoforge:runNeoforgeClient                (dev classes)
 // Check:   ./gradlew :neoforge:neoforgeSmokeTest     (boots the client with the built jar, applies a font, quits)
 //          ./gradlew :neoforge:neoforgeSmokeTest -PwithSodium       (the same with Sodium installed, D57)
-//          ./gradlew :neoforge:neoforgeSmokeTest -PwithSodiumIris   (with Sodium 0.9.2 and Iris 1.11.7, on an older NeoForge, D57)
+//          ./gradlew :neoforge:neoforgeSmokeTest -PwithSodiumIris   (with Sodium and Iris, once both have a build; D57)
 plugins {
 	id 'net.neoforged.moddev' version "${moddev_version}"
 }
@@ -31,10 +31,13 @@ repositories {
 }
 def withSodiumIris = project.hasProperty('withSodiumIris')
 def withSodium = withSodiumIris || project.hasProperty('withSodium')
-// No Sodium and Iris pair loads on NeoForge 26.3.0.65-beta or later yet (see gradle.properties), so
-// -PwithSodiumIris builds and runs against the last NeoForge the release pair loads on. A
-// -Pneoforge_version on the command line still wins.
-def neoforgeVersion = withSodiumIris && !gradle.startParameter.projectProperties.containsKey('neoforge_version')
+// -PwithSodiumIris builds and runs against neoforge_iris_version when it's set: the last NeoForge
+// the Sodium and Iris pair loads on, when that pair lags behind Fontsys's NeoForge (see
+// gradle.properties). A -Pneoforge_version on the command line still wins.
+if (withSodiumIris && (!project.sodium_iris_neoforge_version || !project.iris_neoforge_version)) {
+	throw new GradleException("-PwithSodiumIris: Sodium and Iris have no NeoForge build for Minecraft ${project.minecraft_version} yet (sodium_iris_neoforge_version and iris_neoforge_version are empty in gradle.properties).")
+}
+def neoforgeVersion = withSodiumIris && project.neoforge_iris_version && !gradle.startParameter.projectProperties.containsKey('neoforge_version')
 	? project.neoforge_iris_version : project.neoforge_version
 
 sourceSets {

@@ -6,7 +6,7 @@ All notable changes to Fontsys. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- Supports Minecraft 26.4 (26.3 stays on 1.3.x).
+- Supports Minecraft 26.4, on Fabric and NeoForge (26.3 stays on 1.3.x).
 
 ## [1.3.0] - 2026-11-15
 

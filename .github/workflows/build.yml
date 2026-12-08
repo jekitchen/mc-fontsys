@@ -171,9 +171,9 @@ jobs:
           if-no-files-found: ignore
 
   # The NeoForge smoke test with Sodium, and with Sodium and Iris (PRD D57). A separate job, so the
-  # neoforge-smoke-test check above keeps its name. sodium: Sodium 0.9.3-beta.5 on Fontsys's
-  # NeoForge (26.3.0.103), what players can run today. sodium-iris: the release pair, Sodium 0.9.2
-  # and Iris 1.11.7, on NeoForge 26.3.0.64-beta, the last build that pair loads on (see gradle.properties).
+  # neoforge-smoke-test check above keeps its name. sodium: sodium_neoforge_version on Fontsys's
+  # NeoForge. sodium-iris: sodium_iris_neoforge_version and iris_neoforge_version, on
+  # neoforge_iris_version if set (see gradle.properties); skipped while those are empty (PRD D61).
   neoforge-compat-test:
     name: neoforge-smoke-test (${{ matrix.mods }})
     runs-on: ubuntu-24.04
@@ -198,6 +198,9 @@ jobs:
           if [ "$(prop neoforge_enabled)" = false ]; then
             run=false
             echo "::notice::Skipped: Fabric-only build; NeoForge has no build for Minecraft $(prop minecraft_version) yet."
+          elif [ "${{ matrix.mods }}" = sodium-iris ] && [ -z "$(prop iris_neoforge_version)" ]; then
+            run=false
+            echo "::notice::Skipped: Sodium and Iris have no NeoForge build for Minecraft $(prop minecraft_version) yet (iris_neoforge_version is empty)."
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Set up JDK 25

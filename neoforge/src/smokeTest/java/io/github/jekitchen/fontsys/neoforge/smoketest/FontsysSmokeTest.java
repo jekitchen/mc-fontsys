@@ -42,7 +42,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.world.level.ChunkPos;
@@ -417,7 +416,7 @@ public final class FontsysSmokeTest {
 
 		// NeoForge registers client commands on joining a world; register them into a fresh tree here.
 		CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-		NeoForge.EVENT_BUS.post(new RegisterClientCommandsEvent(dispatcher, Commands.createValidationContext(VanillaRegistries.createWorldLookup())));
+		NeoForge.EVENT_BUS.post(new RegisterClientCommandsEvent(dispatcher, Commands.createValidationContext()));
 		CommandNode<CommandSourceStack> command = dispatcher.getRoot().getChild(Fontsys.MOD_ID);
 		check(command != null && command.getChild("fonts") != null && command.getChild("rescan") != null,
 			"/fontsys fonts and /fontsys rescan are registered as client commands", "command tree: " + dispatcher.getRoot().getChildren());
@@ -463,7 +462,7 @@ public final class FontsysSmokeTest {
 		String label = Component.translatable(translationKey).getString();
 		for (GuiEventListener child : screen.children()) {
 			if (child instanceof Button button && button.getMessage().getString().equals(label)) {
-				button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+				button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
 				return true;
 			}
 		}

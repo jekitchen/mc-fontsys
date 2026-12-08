@@ -6,30 +6,32 @@ How Fontsys moves to Minecraft 26.4 (PRD D61). [RELEASING.md](RELEASING.md) cove
 
 - **1.3.0 ships for 26.3** with the toggle key (D59) and classic shadow (D60), once they merge. It doesn't wait for 26.4.
 - **1.4.0 is the 26.4 port, for 26.4 only.** It's prepared now on branch `mc-26.4-port` (a draft PR) against the 26.4 snapshots, so release day is the version bump and the tests.
-  - Fabric first.
-  - NeoForge follows as **1.4.1** once NeoForge publishes 26.4 builds (see "NeoForge follow-up" below).
+  - ~~Fabric first, NeoForge as 1.4.1.~~ NeoForge published `26.4.0.0-beta` on 26.4's release day, so **1.4.0 is the one jar for both loaders again** (D54, D64). "NeoForge follow-up" below is only needed if a later Minecraft version gets NeoForge late.
   - 26.3 stays on 1.3.x; D15 (latest release only) applies.
 - **One jar per Minecraft version from 26.4 on**, built from the same code at different points in history (replaces D32).
   - `main` moves to 26.4 when the port merges, on release day.
   - Just before that merge, cut `mc/26.3` from main's last 26.3 commit, for critical 1.3.x fixes only.
 
-## Where things stand (2026-11-15)
+## Where things stand (2026-12-08)
+
+Minecraft 26.4 was released on 2026-12-08. The port builds against `26.4-rc-1` until Fabric API publishes a build for the final 26.4 (D64).
 
 | | Version | Source |
 |---|---|---|
-| Minecraft | `26.4-snapshot-8` (2026-11-10); no pre-release yet | Mojang version manifest |
-| Fabric Loader | `0.20.1` (unchanged) | meta.fabricmc.net |
-| Fabric API | `0.166.2+26.4`, built for `26.4-snapshot-8` | Fabric Maven; its `gradle.properties` on GitHub |
-| Loom | `1.19.4` (unchanged; 1.20.0 is still alpha) | Fabric Maven |
-| Mod Menu | `22.0.0-alpha.4` | Modrinth |
-| NeoForge | none for 26.4; NeoForge started 26.2 and 26.3 at their release (`26.x.0.0-beta`) | NeoForged Maven |
-| Sodium, Iris | none for 26.4 | Modrinth |
+| Minecraft | `26.4` released 2026-12-08; the port builds against `26.4-rc-1` | Mojang version manifest |
+| Fabric Loader | `0.20.1` (unchanged; Fabric API needs 0.20.0 or later) | meta.fabricmc.net |
+| Fabric API | `0.169.2+26.4`, built for `26.4-rc-1`; none for the final 26.4 yet | Fabric Maven; its `fabric.mod.json` |
+| Loom | `1.19.7` (1.19.4 fails on the 26.4 metadata: `NumberFormatException: "3-mojang"`) | Fabric Maven |
+| Mod Menu | `22.0.0-beta.2` | Modrinth |
+| NeoForge | `26.4.0.0-beta` (built for the final 26.4); ModDevGradle `2.0.150`, as in the 26.4 MDK | NeoForged Maven; NeoForgeMDKs/MDK-26.4-ModDevGradle |
+| Sodium | `mc26.4-0.9.4` for Fabric and NeoForge | Modrinth |
+| Iris | none for 26.4 | Modrinth |
 
 The 26.3 jar doesn't start on 26.4: 26.4 reworked GUI rendering and textures. The mixins are fine. Details are in D61.
 
-**Port status:** the code on `mc-26.4-port` builds and passes the full Fabric game-test suite on 26.4-snapshot-8 on OpenGL, from dev classes and as the built jar.
+**Port status:** see D64 for the latest results.
 
-**Vulkan:** Fontsys 1.2.0 crashes on Vulkan (`VK_ERROR_DEVICE_LOST`), on 26.3 and on 26.4. That's an existing bug, tracked and fixed separately in D62, and it blocks both 1.3.0 and 1.4.0. It matters more on 26.4, whose default setting picks Vulkan on about half of launches.
+**Vulkan:** the crash first seen on Vulkan was the test harness, not Fontsys (D62, fixed on `main` and in the port). CI runs the built jar on software Vulkan.
 
 ## Tools
 
@@ -66,8 +68,8 @@ Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `relea
    scripts/next-minecraft.sh bump && scripts/next-minecraft.sh adopt
    ```
    - `adopt` sets `fabric_minecraft_range=~26.4`, `neoforge_minecraft_range=[26.4,26.5)`, `minecraft_label=26.4` and `publish_game_versions=26.4`.
-   - Leave `neoforge_enabled=false` unless NeoForge already has a 26.4 build (then see the NeoForge follow-up, below, and ship both in 1.4.0).
-   - Sodium and Iris for 26.4: if they exist, set `sodium_version` and `iris_version`; if not, `-PwithSodiumIris` stays skipped. Ask the owner whether to release without that check.
+   - NeoForge is already on (`neoforge_enabled=true`, `neoforge_version=26.4.0.0-beta`, D64). If NeoForge has a newer 26.4 build, update `neoforge_version`.
+   - Sodium and Iris for 26.4: once Iris has a build, set `sodium_version` and `iris_version` (Fabric) and `sodium_iris_neoforge_version` and `iris_neoforge_version` (NeoForge); until then `-PwithSodiumIris` stays skipped on both loaders. Sodium alone is already checked on NeoForge (`-PwithSodium`). Ask the owner whether to release without the Iris check.
    - Quilt: try `-PquiltLoaderVersion=<newest>` if Quilt publishes a 26.4 profile; not listed either way (D57).
    - Record every version and the date in D61.
 2. **Suites**, all on 26.4:
@@ -78,10 +80,13 @@ Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `relea
    ./gradlew runProductionClientGameTest -PgraphicsBackend=opengl
    ./gradlew runProductionClientGameTest -PgraphicsBackend=vulkan
    ./gradlew runClientGameTest -PwithSodiumIris -PgraphicsBackend=opengl   # only if Sodium and Iris exist for 26.4
+   ./gradlew :neoforge:neoforgeSmokeTest
+   ./gradlew :neoforge:neoforgeSmokeTest -PwithSodium
+   ./gradlew :neoforge:neoforgeSmokeTest -PwithSodiumIris                  # only if Sodium and Iris exist for 26.4
    scripts/linux-vm.sh test
    ```
-   - CI runs the same on the port PR, on OpenGL, plus a non-blocking `client-game-test (production-jar-vulkan)` job. Once the Vulkan fix (D62) lands, make that job blocking: drop its `experimental` flag, and the owner adds it to the required checks.
-   - The NeoForge jobs report "skipped: Fabric-only build".
+   - CI runs the same on the port PR, on OpenGL, plus `client-game-test (production-jar-vulkan)` on software Vulkan. That job is still allowed to fail (`allow-failure`, D62) until it has passed reliably; then drop the flag, and the owner adds it to the required checks.
+   - The NeoForge smoke tests run plain and with Sodium; the Sodium-and-Iris runs on both loaders report "skipped" until Iris has a 26.4 build.
 3. **Cut `mc/26.3`** from main's last 26.3 commit, just before the port merges:
    ```sh
    git fetch origin
@@ -90,8 +95,8 @@ Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `relea
 4. **Merge the port.** Mark the `mc-26.4-port` PR ready with the suite results. The owner runs the manual checks (RELEASING.md, "Before the release") on 26.4 and merges it. `main` is now 26.4.
 5. **Release 1.4.0** from `main` as in RELEASING.md: `mod_version=1.4.0`, the `CHANGELOG.md` heading `## [1.4.0] - <date>`, PRD status and change log, then tag `v1.4.0`.
    - The jar is `fontsys-1.4.0+26.4.jar`.
-   - `publish` lists it for the loaders whose metadata the jar carries (Fabric only) and the game versions in `publish_game_versions` (26.4).
-   - In the store description, say that 26.3 players stay on 1.3.x and that NeoForge for 26.4 follows.
+   - `publish` lists it for the loaders whose metadata the jar carries (Fabric and NeoForge) and the game versions in `publish_game_versions` (26.4).
+   - In the store description, say that 26.3 players stay on 1.3.x.
 
 ## Fabric-only builds
 
@@ -107,6 +112,8 @@ While NeoForge has no build for the target Minecraft, `gradle.properties` has `n
 `-Pneoforge_enabled=true` turns NeoForge back on for one build.
 
 ## NeoForge follow-up: 1.4.1
+
+Not needed for 26.4: NeoForge had a build on release day, so 1.4.0 carries both loaders (D64). Kept for a later Minecraft version that gets NeoForge late.
 
 Once NeoForge publishes 26.4 builds (watch https://maven.neoforged.net or `scripts/next-minecraft.sh check`):
 
