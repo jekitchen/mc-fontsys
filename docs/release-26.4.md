@@ -4,13 +4,13 @@ How Fontsys moves to Minecraft 26.4 (PRD D61). [RELEASING.md](RELEASING.md) cove
 
 ## The plan (owner, 2026-11-15)
 
-- **1.3.0 ships for 26.3** with the toggle key (D59) and classic shadow (D60), once they merge. It doesn't wait for 26.4.
+- ~~**1.3.0 ships for 26.3** with the toggle key (D59) and classic shadow (D60).~~ **1.3.0 is never released** (owner, 2026-12-09, D65): the toggle key and classic shadow ship in 1.4.0, for 26.4 only.
 - **1.4.0 is the 26.4 port, for 26.4 only.** It's prepared now on branch `mc-26.4-port` (a draft PR) against the 26.4 snapshots, so release day is the version bump and the tests.
   - ~~Fabric first, NeoForge as 1.4.1.~~ NeoForge published `26.4.0.0-beta` on 26.4's release day, so **1.4.0 is the one jar for both loaders again** (D54, D64). "NeoForge follow-up" below is only needed if a later Minecraft version gets NeoForge late.
-  - 26.3 stays on 1.3.x; D15 (latest release only) applies.
+  - 26.3 stays on 1.2.0; D15 (latest release only) applies.
 - **One jar per Minecraft version from 26.4 on**, built from the same code at different points in history (replaces D32).
   - `main` moves to 26.4 when the port merges, on release day.
-  - Just before that merge, cut `mc/26.3` from main's last 26.3 commit, for critical 1.3.x fixes only.
+  - Just before that merge, cut `mc/26.3` from the `v1.2.0` tag, for critical 1.2.x fixes only.
 
 ## Where things stand (2026-12-08)
 
@@ -47,7 +47,7 @@ The 26.3 jar doesn't start on 26.4: 26.4 reworked GUI rendering and textures. Th
 
 ## Until 26.4 is released
 
-1. **1.3.0 for 26.3** comes from `main` as usual (RELEASING.md), once D59 and D60 merge.
+1. ~~**1.3.0 for 26.3** comes from `main` as usual (RELEASING.md).~~ Not released (D65).
 2. **After each 26.4 snapshot or pre-release**, on `mc-26.4-port`:
    ```sh
    scripts/next-minecraft.sh bump && scripts/next-minecraft.sh adopt
@@ -61,7 +61,7 @@ The 26.3 jar doesn't start on 26.4: 26.4 reworked GUI rendering and textures. Th
 
 ## Release day: 1.4.0 for 26.4 (Fabric)
 
-Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `release`) and a Fabric API built for `26.4`. 1.3.0 should already be out.
+Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `release`) and a Fabric API built for `26.4`.
 
 1. **Versions**, on `mc-26.4-port`:
    ```sh
@@ -87,16 +87,17 @@ Start when `scripts/next-minecraft.sh check` shows Minecraft `26.4` (type `relea
    ```
    - CI runs the same on the port PR, on OpenGL, plus `client-game-test (production-jar-vulkan)` on software Vulkan. That job is still allowed to fail (`allow-failure`, D62) until it has passed reliably; then drop the flag, and the owner adds it to the required checks.
    - The NeoForge smoke tests run plain and with Sodium; the Sodium-and-Iris runs on both loaders report "skipped" until Iris has a 26.4 build.
-3. **Cut `mc/26.3`** from main's last 26.3 commit, just before the port merges:
+3. **Cut `mc/26.3`** from the last 26.3 release, `v1.2.0`, so a 26.3 fix doesn't also ship the unreleased 1.3.0 changes (D65):
    ```sh
-   git fetch origin
-   git push origin origin/main:refs/heads/mc/26.3
+   git fetch origin --tags
+   git push origin v1.2.0^{commit}:refs/heads/mc/26.3
    ```
 4. **Merge the port.** Mark the `mc-26.4-port` PR ready with the suite results. The owner runs the manual checks (RELEASING.md, "Before the release") on 26.4 and merges it. `main` is now 26.4.
 5. **Release 1.4.0** from `main` as in RELEASING.md: `mod_version=1.4.0`, the `CHANGELOG.md` heading `## [1.4.0] - <date>`, PRD status and change log, then tag `v1.4.0`.
    - The jar is `fontsys-1.4.0+26.4.jar`.
    - `publish` lists it for the loaders whose metadata the jar carries (Fabric and NeoForge) and the game versions in `publish_game_versions` (26.4).
-   - In the store description, say that 26.3 players stay on 1.3.x.
+   - In the store description, say that 26.3 players stay on 1.2.0, and add the toggle key and classic shadow (from D63's store notes).
+   - Retake the gallery on 26.4, with the Advanced screen (09) showing the Classic shadow checkbox.
 
 ## Fabric-only builds
 
@@ -132,10 +133,10 @@ Once NeoForge publishes 26.4 builds (watch https://maven.neoforged.net or `scrip
 
 **Why a new version, not NeoForge added to 1.4.0:** the 1.4.0 jar has no NeoForge metadata, so it can't run on NeoForge. Adding NeoForge to 1.4.0 would mean a second, different file under the same version number. CurseForge files can't change once uploaded, and Modrinth would show two jars that differ for the same version. That breaks D54's "one file for both loaders" and confuses anyone comparing files. A new patch version keeps one file per version, and Fabric players just see a small update.
 
-## 1.3.x fixes for 26.3
+## 1.2.x fixes for 26.3
 
 Critical fixes only, on `mc/26.3`:
 
-1. Branch from `mc/26.3`, open the PR against `mc/26.3`, bump `mod_version` to `1.3.x`.
-2. Tag the merge commit `v1.3.x`. The `release` and `publish` workflows run from the tag, so they work on any branch; the jar is `+26.3` and lists 26.3.
+1. Branch from `mc/26.3`, open the PR against `mc/26.3`, bump `mod_version` to `1.2.x`.
+2. Tag the merge commit `v1.2.x`. The `release` and `publish` workflows run from the tag, so they work on any branch; the jar is `+26.3` and lists 26.3.
 3. If the fix also applies to 26.4, port it to `main` in its own PR.
